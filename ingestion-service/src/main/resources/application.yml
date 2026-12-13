@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: ingestion-service
+
+  datasource:
+    # Local docker-compose stack; overridden per environment.
+    url: jdbc:postgresql://localhost:5432/accessguard
+    username: accessguard
+    password: accessguard
+
+  flyway:
+    # Each service owns its data in a dedicated Postgres schema.
+    default-schema: documents
+
+  jpa:
+    # Flyway owns the schema; Hibernate only checks the mapping against it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: documents
+
+  kafka:
+    # Local docker-compose broker (HOST listener); overridden per environment.
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+
+accessguard:
+  s3:
+    bucket: accessguard-documents
+    region: us-east-1
+    # LocalStack for local dev. Leave endpoint unset in AWS environments to use
+    # the real S3 endpoint and the default credentials chain.
+    endpoint: http://localhost:4566
+
+server:
+  port: 8082
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

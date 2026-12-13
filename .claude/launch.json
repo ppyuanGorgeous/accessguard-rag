@@ -1,0 +1,47 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "identity-service",
+      "runtimeExecutable": "./mvnw.cmd",
+      "runtimeArgs": ["-q", "-pl", "identity-service", "spring-boot:run"],
+      "port": 8081
+    },
+    {
+      "name": "ingestion-service",
+      "runtimeExecutable": "./mvnw.cmd",
+      "runtimeArgs": ["-q", "-pl", "ingestion-service", "spring-boot:run"],
+      "port": 8082
+    },
+    {
+      "name": "chunking-embedding-service",
+      "runtimeExecutable": "./mvnw.cmd",
+      "runtimeArgs": ["-q", "-pl", "chunking-embedding-service", "spring-boot:run"],
+      "port": 8083
+    },
+    {
+      "name": "permission-sync-service",
+      "runtimeExecutable": "./mvnw.cmd",
+      "runtimeArgs": ["-q", "-pl", "permission-sync-service", "spring-boot:run"],
+      "port": 8084
+    },
+    {
+      "name": "retrieval-service",
+      "runtimeExecutable": "./mvnw.cmd",
+      "runtimeArgs": ["-q", "-pl", "retrieval-service", "spring-boot:run"],
+      "port": 8085
+    },
+    {
+      "name": "audit-service",
+      "runtimeExecutable": "./mvnw.cmd",
+      "runtimeArgs": ["-q", "-pl", "audit-service", "spring-boot:run"],
+      "port": 8086
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["frontend/serve.js"],
+      "port": 8090
+    }
+  ]
+}

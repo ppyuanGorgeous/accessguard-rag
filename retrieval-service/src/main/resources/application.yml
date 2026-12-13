@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: retrieval-service
+
+  datasource:
+    # Read-only toward the identity schema: principal-set resolution
+    # (self + current groups) happens fresh on every query.
+    url: jdbc:postgresql://localhost:5432/accessguard
+    username: accessguard
+    password: accessguard
+
+  kafka:
+    # Local docker-compose broker (HOST listener); overridden per environment.
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+accessguard:
+  auth:
+    # Must match identity-service's signing key. Local development only -
+    # real environments swap this for the IdP's JWKS endpoint.
+    secret: accessguard-local-dev-secret-rotate-me-0123456789
+  opensearch:
+    endpoint: http://localhost:9200
+    index: document-chunks
+    # NONE: local self-managed OpenSearch, unauthenticated. Activate the
+    # "serverless" Spring profile (application-serverless.yml) to point this
+    # at OpenSearch Serverless instead - see DEPLOYMENT.md. No code change
+    # either way.
+    auth-mode: NONE
+  retrieval:
+    top-k: 5
+  embedding:
+    model: amazon.titan-embed-text-v2:0
+    # Must be a region where this account has Bedrock model access AND
+    # non-zero on-demand quota for the model.
+    region: ap-south-1
+  generation:
+    # Many Bedrock models are INFERENCE_PROFILE-only for on-demand use - the
+    # profile id (with its regional/global prefix) is required, not the bare
+    # model id. Swapping providers is config-only: BedrockProxyChatModel talks
+    # the provider-agnostic Converse API, so nothing in the code depends on
+    # which model this is.
+    #
+    # Nova Lite while Claude Sonnet 5 on-demand quota is pending an AWS
+    # elevated review (it is the only Claude model gated behind that process;
+    # see README limitations). To switch back once approved, replace this one
+    # line with: global.anthropic.claude-sonnet-5
+    model: apac.amazon.nova-lite-v1:0
+    region: ap-south-1
+
+server:
+  port: 8085
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

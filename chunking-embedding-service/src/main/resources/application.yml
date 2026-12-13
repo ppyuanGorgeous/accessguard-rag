@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: chunking-embedding-service
+
+  datasource:
+    # Same database as ingestion-service: this service writes status
+    # transitions to the documents schema (agreed boundary compromise).
+    url: jdbc:postgresql://localhost:5432/accessguard
+    username: accessguard
+    password: accessguard
+
+  kafka:
+    # Local docker-compose broker (HOST listener); overridden per environment.
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: chunking-embedding-service
+      # A new consumer group starts from the beginning rather than silently
+      # skipping documents uploaded before the service first connected.
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer keeps one malformed message from poisoning
+      # the partition: the error goes to the container error handler instead
+      # of looping forever on deserialization.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: com.accessguard.events
+        spring.json.value.default.type: com.accessguard.events.DocumentUploadedEvent
+        spring.json.use.type.headers: false
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+accessguard:
+  chunking:
+    # Characters, not tokens (~4 chars/token, so ~500/~50 tokens). See README.
+    size: 2000
+    overlap: 200
+  s3:
+    bucket: accessguard-documents
+    region: us-east-1
+    # LocalStack for local dev. Leave endpoint unset in AWS environments.
+    endpoint: http://localhost:4566
+  opensearch:
+    endpoint: http://localhost:9200
+    # NONE: local self-managed OpenSearch, unauthenticated. Activate the
+    # "serverless" Spring profile (application-serverless.yml) to point this
+    # at OpenSearch Serverless instead - see DEPLOYMENT.md. No code change
+    # either way.
+    auth-mode: NONE
+    knn-engine: lucene
+  embedding:
+    model: amazon.titan-embed-text-v2:0
+    # Must be a region where this account has Bedrock model access AND
+    # non-zero on-demand quota for the model (check Service Quotas).
+    region: ap-south-1
+
+server:
+  port: 8083
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

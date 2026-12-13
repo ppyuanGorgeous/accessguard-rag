@@ -1,0 +1,6 @@
+# Normalize line endings; shell scripts must stay LF to run on Linux/CI
+* text=auto
+mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf

@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: audit-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/accessguard
+    username: accessguard
+    password: accessguard
+
+  flyway:
+    # Each service owns its data in a dedicated Postgres schema.
+    default-schema: audit
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: audit
+
+  kafka:
+    # Local docker-compose broker (HOST listener); overridden per environment.
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: audit-service
+      # A new consumer group starts from the beginning rather than silently
+      # skipping events published before it first connected.
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer keeps one malformed message from poisoning
+      # the partition: the error goes to the container error handler instead
+      # of looping forever on deserialization.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: com.accessguard.events
+        # Unlike the other services (each consumes exactly one event type),
+        # this service consumes five different event types across five
+        # topics, so there is no single default type to fall back to. It
+        # relies on the __TypeId__ header every producer's JsonSerializer
+        # already stamps (the default; use.type.headers defaults to true).
+    producer:
+      # Used only by the DLQ replay endpoint, which republishes a stored
+      # failure's original trigger back onto permission.changed.
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+server:
+  port: 8086
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,103 @@
+name: accessguard
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: accessguard-postgres
+    environment:
+      POSTGRES_USER: accessguard
+      # Local development only — AWS environments use managed secrets, never compose files.
+      POSTGRES_PASSWORD: accessguard
+      POSTGRES_DB: accessguard
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accessguard -d accessguard"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: accessguard-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      # Single-node KRaft: this node is both broker and controller.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      # INTERNAL is advertised to other containers on the compose network;
+      # HOST is advertised as localhost for services running on the host machine.
+      KAFKA_LISTENERS: INTERNAL://:19092,CONTROLLER://:9093,HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:19092,HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      # Single broker, so internal topics can't have replicas.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # Topics are declared explicitly by the services that own them.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  opensearch:
+    image: opensearchproject/opensearch:2.19.1
+    container_name: accessguard-opensearch
+    environment:
+      discovery.type: single-node
+      # Local development only — OpenSearch Serverless in AWS brings IAM auth instead.
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "9200:9200"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    healthcheck:
+      # yellow is the correct steady state for a single node: replica shards
+      # have nowhere to be assigned, so green is unreachable by design.
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health | grep -Eq '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  localstack:
+    image: localstack/localstack:4
+    container_name: accessguard-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3
+      # Real S3 doesn't lose objects on restart; neither should local dev.
+      # Without this, a reboot leaves documents rows pointing at vanished
+      # objects (discovered the hard way).
+      PERSISTENCE: 1
+    volumes:
+      # Creates the accessguard-documents bucket once S3 is ready, so the
+      # stack comes up with a usable bucket and no manual step.
+      - ./scripts/localstack-init-s3.sh:/etc/localstack/init/ready.d/init-s3.sh:ro
+      - localstack-data:/var/lib/localstack
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -Eq '\"s3\": ?\"(running|available)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  postgres-data:
+  opensearch-data:
+  localstack-data:

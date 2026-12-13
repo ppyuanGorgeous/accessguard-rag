@@ -1,0 +1,10 @@
+# Activate with --spring.profiles.active=serverless (or SPRING_PROFILES_ACTIVE=serverless).
+# Overrides only the OpenSearch target; Postgres/Kafka stay on docker-compose.
+# See DEPLOYMENT.md for how to provision the collection this endpoint points at.
+accessguard:
+  opensearch:
+    # From `aws opensearchserverless batch-get-collection --names <name>` -> collectionEndpoint.
+    endpoint: https://REPLACE-WITH-COLLECTION-ENDPOINT.aoss.amazonaws.com
+    auth-mode: AWS_SIGV4
+    aws-region: ap-south-1
+    aws-service: aoss

@@ -1,0 +1,45 @@
+spring:
+  application:
+    name: identity-service
+
+  datasource:
+    # Local docker-compose stack; overridden per environment.
+    url: jdbc:postgresql://localhost:5432/accessguard
+    username: accessguard
+    password: accessguard
+
+  flyway:
+    # Each service owns its data in a dedicated Postgres schema.
+    default-schema: identity
+
+  jpa:
+    # Flyway owns the schema; Hibernate only checks the mapping against it.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        default_schema: identity
+
+  kafka:
+    # Local docker-compose broker (HOST listener); overridden per environment.
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+accessguard:
+  auth:
+    # HS256 dev signing key, shared with retrieval-service. Local development
+    # only - real environments inject a secret (or swap to an IdP's JWKS).
+    secret: accessguard-local-dev-secret-rotate-me-0123456789
+    token-ttl: PT1H
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

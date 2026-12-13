@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AccessGuard RAG</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <span class="brand-mark">AccessGuard</span>
+    <span class="brand-sub">Permission-aware RAG</span>
+  </div>
+  <div class="switcher">
+    <label for="userSelect">Acting as</label>
+    <select id="userSelect"></select>
+  </div>
+</header>
+
+<!-- Identity card: who you are right now, and the exact principal set the
+     backend will filter on. Makes user switching unmissable on camera. -->
+<section class="identity-bar">
+  <div class="identity-card" id="identityCard">
+    <div class="avatar" id="avatar">–</div>
+    <div class="identity-text">
+      <div class="identity-name" id="identityName">Loading…</div>
+      <div class="identity-meta" id="identityMeta"></div>
+    </div>
+    <div class="identity-principals">
+      <div class="principals-label">Resolved principal set <span class="hint" title="Resolved fresh from the database on every query - never cached, never in the token">?</span></div>
+      <div class="principal-chips" id="principalChips"></div>
+    </div>
+  </div>
+</section>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="ask">Ask</button>
+  <button class="tab-btn" data-tab="access">Access &amp; Permissions</button>
+  <button class="tab-btn" data-tab="audit">Audit Trail</button>
+</nav>
+
+<main>
+
+  <!-- ============ ASK ============ -->
+  <section id="tab-ask" class="tab-panel active">
+    <div class="card">
+      <div class="card-title">Ask a question</div>
+      <div class="preset-row" id="presetRow"></div>
+      <form id="askForm" class="ask-form">
+        <input type="text" id="questionInput" placeholder="Ask anything about this tenant's documents…" autocomplete="off" required>
+        <button type="submit" id="askButton">Ask</button>
+      </form>
+      <div id="askError" class="alert alert-error hidden"></div>
+    </div>
+
+    <div id="askResult" class="hidden">
+      <div class="card answer-card">
+        <div class="card-title">Answer</div>
+        <p id="answerText" class="answer-text"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          Sources retrieved
+          <span class="retrieval-summary" id="retrievalSummary"></span>
+        </div>
+        <ul id="citationsList" class="citations"></ul>
+        <div id="excludedNote" class="excluded-note hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ACCESS & PERMISSIONS ============ -->
+  <section id="tab-access" class="tab-panel">
+    <div class="split">
+      <div class="card">
+        <div class="card-title">
+          What <span id="accessWho" class="who-inline">this user</span> can see
+        </div>
+        <p class="caption">Derived from the source-of-truth ACLs in Postgres — the same rules the retrieval filter applies.</p>
+        <div class="legend">
+          <span><i class="dot dot-allow"></i> Allowed</span>
+          <span><i class="dot dot-deny"></i> Denied</span>
+          <span><i class="dot dot-retrieved"></i> Retrieved by last query</span>
+        </div>
+        <ul id="accessList" class="access-list"></ul>
+      </div>
+
+      <div class="card">
+        <div id="permEmpty" class="empty">Select a document to manage its permissions.</div>
+        <div id="permDetail" class="hidden">
+          <div class="card-title" id="permDocTitle"></div>
+          <p class="caption" id="permDocOwner"></p>
+          <table class="table">
+            <thead><tr><th>Principal</th><th>Access</th><th></th></tr></thead>
+            <tbody id="permTableBody"></tbody>
+          </table>
+          <div class="grant-row">
+            <select id="grantPrincipal"></select>
+            <select id="grantLevel">
+              <option value="READ">READ</option>
+              <option value="DENY">DENY</option>
+            </select>
+            <button id="grantBtn">Grant</button>
+          </div>
+          <div id="permError" class="alert alert-error hidden"></div>
+          <div id="permNote" class="alert alert-info hidden"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AUDIT ============ -->
+  <section id="tab-audit" class="tab-panel">
+    <div class="split">
+      <div class="card">
+        <div class="card-title">
+          Query history
+          <button class="link-btn" id="refreshQueriesBtn">Refresh</button>
+        </div>
+        <p class="caption" id="auditWho"></p>
+        <table class="table">
+          <thead><tr><th>Question</th><th>Retrieved</th><th>When</th></tr></thead>
+          <tbody id="queryHistoryBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Permission history</div>
+        <p class="caption">Every grant and revoke, on an append-only table.</p>
+        <select id="historyDocSelect"></select>
+        <table class="table">
+          <thead><tr><th>Principal</th><th>Change</th><th>Access</th><th>When</th></tr></thead>
+          <tbody id="permHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
